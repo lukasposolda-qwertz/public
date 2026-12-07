@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teknik – Inför terminsprovet</title>
+<style>
+:root {
+  --bg: #f5f7fa;
+  --card-bg: #ffffff;
+  --text-primary: #1a1a2e;
+  --text-secondary: #64748b;
+  --accent: #6366f1;
+  --accent-hover: #4f46e5;
+  --correct-bg: #ecfdf5;
+  --correct-border: #059669;
+  --correct-text: #065f46;
+  --incorrect-bg: #fef2f2;
+  --incorrect-border: #dc2626;
+  --incorrect-text: #991b1b;
+  --partial: #d97706;
+  --card-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+  --card-radius: 16px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; line-height: 1.5; }
+.container { max-width: 720px; margin: 0 auto; padding: 1rem; }
+header { text-align: center; padding: 1rem 0 0.75rem; }
+h1 { font-size: 1.5rem; font-weight: 800; margin: 0 0 0.75rem; }
+#progress-text { font-size: 0.875rem; font-weight: 500; color: var(--text-secondary); margin-bottom: 0.4rem; min-height: 1.3em; }
+.bar { height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
+.bar-fill { height: 100%; width: 0; background: var(--accent); border-radius: 3px; transition: width 0.3s ease; }
+.card { background: var(--card-bg); border-radius: var(--card-radius); box-shadow: var(--card-shadow); padding: 2rem; margin-top: 1rem; }
+.qtext { font-size: 1.1rem; font-weight: 600; margin: 0 0 0.5rem; }
+.qtype { font-size: 0.8rem; font-style: italic; color: var(--text-secondary); margin: 0 0 1rem; }
+.options { display: flex; flex-direction: column; gap: 0.75rem; }
+.opt, .row { border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.875rem 1rem; background: #fff; }
+.opt { display: flex; gap: 0.75rem; align-items: flex-start; cursor: pointer; font-size: 1rem; }
+.opt:hover { border-color: var(--accent); background: #f8f9ff; }
+.opt.sel { border-color: var(--accent); background: #eef2ff; }
+.opt input { accent-color: var(--accent); margin-top: 0.3rem; flex: none; width: 1rem; height: 1rem; }
+.mark { display: inline-block; min-width: 1.1em; font-weight: 700; }
+.right { border-color: var(--correct-border) !important; background: var(--correct-bg) !important; }
+.wrong { border-color: var(--incorrect-border) !important; background: var(--incorrect-bg) !important; }
+.rowtext .mark:empty { display: none; }
+.pool { margin: 0 0 1rem; padding: 0.75rem 1rem; background: #f8fafc; border-radius: 10px; font-size: 0.95rem; }
+.pool div { margin: 0.25rem 0; }
+.right .mark { color: var(--correct-border); }
+.wrong .mark { color: var(--incorrect-border); }
+.locked .opt { cursor: default; }
+.locked .opt:hover { background: #fff; border-color: #e2e8f0; }
+.locked .opt.sel:hover { background: #eef2ff; border-color: var(--accent); }
+.row { display: flex; flex-direction: column; gap: 0.5rem; }
+.rows { display: flex; flex-direction: column; gap: 0.75rem; }
+.rowtext { font-size: 1rem; }
+.note { font-size: 0.875rem; color: var(--correct-text); }
+select, input[type=text] { font: inherit; font-size: 1rem; padding: 0.5rem 0.6rem; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: var(--text-primary); max-width: 100%; }
+select:focus, input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+select:disabled, input[type=text]:disabled { opacity: 1; color: var(--text-primary); background: #f8fafc; }
+select.right, input.right { border-color: var(--correct-border); background: var(--correct-bg); }
+select.wrong, input.wrong { border-color: var(--incorrect-border); background: var(--incorrect-bg); }
+.tfbtns { display: flex; gap: 0.5rem; }
+.tfbtns label { flex: 1; text-align: center; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.5rem; cursor: pointer; font-weight: 500; }
+.tfbtns label:hover { border-color: var(--accent); background: #f8f9ff; }
+.tfbtns label.sel { border-color: var(--accent); background: #eef2ff; }
+.tfbtns input { position: absolute; opacity: 0; pointer-events: none; }
+.tfbtns label.ans { border-color: var(--correct-border); background: var(--correct-bg); }
+.tfbtns label.bad { border-color: var(--incorrect-border); background: var(--incorrect-bg); }
+.locked .tfbtns label { cursor: default; }
+.orderrow { display: flex; align-items: center; gap: 0.75rem; }
+.orderrow .num { font-weight: 700; color: var(--text-secondary); min-width: 1.5rem; }
+.orderrow .rowtext { flex: 1; }
+.arrows { display: flex; gap: 0.35rem; }
+.arrows button { width: 2.2rem; height: 2.2rem; border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; font-size: 1rem; cursor: pointer; color: var(--text-primary); }
+.arrows button:hover:not(:disabled) { border-color: var(--accent); background: #f8f9ff; }
+.arrows button:disabled { opacity: 0.35; cursor: not-allowed; }
+.cloze { font-size: 1.05rem; line-height: 2.4; }
+.cloze select { margin: 0 0.2rem; }
+.correct-line { margin-top: 0.75rem; font-size: 0.9rem; color: var(--correct-text); }
+.btn { background: var(--accent); color: #fff; border: 2px solid var(--accent); font: inherit; font-weight: 600; padding: 0.75rem 2rem; border-radius: 10px; cursor: pointer; }
+.btn:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.outline { background: transparent; color: var(--accent); }
+.btn.outline:hover:not(:disabled) { background: #eef2ff; border-color: var(--accent); }
+.actions { margin-top: 1.5rem; display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; }
+.feedback { margin-top: 1.5rem; padding: 1rem 1.25rem; border-left: 4px solid; border-radius: 0 10px 10px 0; font-size: 0.95rem; }
+.feedback p { margin: 0.5rem 0 0; }
+.feedback.ok { border-color: var(--correct-border); background: rgba(5,150,105,0.05); }
+.feedback.no { border-color: var(--incorrect-border); background: rgba(220,38,38,0.05); }
+.feedback.mid { border-color: var(--partial); background: rgba(217,119,6,0.05); }
+.center { text-align: center; }
+.intro ul { padding-left: 1.2rem; margin: 0.5rem 0 0; }
+.intro li { margin-bottom: 0.35rem; }
+table.res { margin: 1rem auto 0; border-collapse: collapse; font-size: 0.95rem; }
+table.res td { padding: 0.3rem 1rem; border-bottom: 1px solid #e2e8f0; }
+table.res td:last-child { text-align: right; font-weight: 600; }
+@media (max-width: 480px) { .card { padding: 1.25rem; } .orderrow { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1 id="title"></h1>
+    <div id="progress-text"></div>
+    <div class="bar"><div class="bar-fill" id="bar"></div></div>
+  </header>
+  <main id="app"></main>
+</div>
+<script>
+(function () {
+'use strict';
+const META = {"id": "quiz-teknik-terminsprov", "title": "Teknik – Inför terminsprovet", "intro": ["Quizet har 60 frågor i flera olika format om säkerhet på internet, molnet och nätverk, datorns hårdvara, mjukvara, styrda och reglerade system samt ritteknik. Läs varje fråga noga: antalet rätta svar och sättet att svara skiljer sig mellan frågorna.", "En fråga räknas som rätt först när alla delar är rätt. Efter varje fråga visas facit med förklaring."], "types": ["single", "multi", "tf", "match", "order", "cloze", "short", "sort"]};
+const quizData = [{"type": "multi", "q": "Vilka av följande är webbläsare?", "options": ["Chrome", "Wikipedia", "Safari", "Snapchat"], "correct": [0, 2], "fb": "A och C stämmer. Chrome och Safari är webbläsare: program som hämtar och visar webbplatser. Edge och Firefox är andra exempel.\nB är fel: Wikipedia är en webbplats, alltså sidor med en adress som ligger på en server och som du öppnar i en webbläsare. D är fel: Snapchat är en app som är installerad på enheten och själv hämtar det den behöver via internet, utan webbläsare."}, {"type": "single", "q": "Var finns molnet, rent fysiskt?", "options": ["I satelliter som kretsar runt jorden", "I ett särskilt minneschip inuti varje dator och mobil", "I datorer som står i stora byggnader, så kallade datahallar", "I radiovågorna mellan wifi-punkten och datorn"], "correct": 2, "fb": "Molnet är egentligen någon annans dator. Det består av tusentals datorer som står i stora byggnader, datahallar, och som arbetar dygnet runt. När du sparar ett dokument i molnet hamnar det där, och därför kan du öppna det från vilken dator som helst som har internet.\nSatelliter används lite för internet men är inte där filerna lagras (A). Det din egen dator lagrar är inte molnet (B). Radiovågorna i wifi transporterar bara informationen den sista biten (D)."}, {"type": "match", "q": "Para ihop varje del av datorn med vad den gör. En beskrivning passar ingen av delarna.", "pairs": [["Grafikkort", "Skapar bilden som ska visas"], ["Portar", "Uttag där information tas emot och skickas ut"], ["Fläktar och kylflänsar", "Håller delarna svala"], ["Hårddisk (HDD)", "Sparar data på en snurrande skiva"]], "extra": ["Visar bilden för användaren"], "fb": "Grafikkortet räknar fram bilden, och skärmen visar den sedan för dig. Portarna är uttagen för till exempel USB, ljud, nätverk och skärm. Elektronik blir varm, och fläktar och kylflänsar med tunna metallameller leder bort värmen. En hårddisk sparar data på en skiva som snurrar inuti en metallåda. Den finns mest i äldre datorer och är långsammare än en SSD."}, {"type": "single", "q": "Du har musik, en webbläsare och ett spel igång samtidigt. Hur kan processorn klara alla tre?", "options": ["Operativsystemet växlar blixtsnabbt mellan programmen, så att alla får använda processorn en liten stund i taget", "Varje program har en egen processor som bara används av just det programmet", "Programmen turas om, så att varje program får processorn en hel minut i taget", "Spelet skickas till molnet så att processorn bara behöver sköta de andra två"], "correct": 0, "fb": "Processorn kan bara göra ett fåtal saker åt gången. Operativsystemet fördelar processorn och växlar så snabbt mellan programmen att det ser ut som att allt körs samtidigt.\nEn dator har inte en processor per program (B). Om varje program fick en hel minut skulle musiken och spelet stanna hela tiden (C). Ett vanligt spel körs på den egna datorn och skickas inte till molnet (D)."}, {"type": "order", "q": "En automatisk dörr är ett styrt system. Ordna det som händer, från först till sist.", "items": ["En person närmar sig dörren", "Rörelsesensorn känner av personen", "Styrenheten bestämmer att dörren ska öppnas", "Motorn öppnar dörren"], "fb": "Alla styrda system följer kedjan insignal → bearbetning → utsignal. Rörelsesensorn ger insignalen när den känner av personen. Styrenheten bearbetar signalen och bestämmer vad som ska hända. Utsignalen är att motorn öppnar dörren."}, {"type": "single", "q": "En ritning är gjord i skala 1:2. Ett hål är 10 mm brett på ritningen. Hur brett är hålet på det riktiga föremålet?", "options": ["5 mm", "2 mm", "10 mm", "20 mm"], "correct": 3, "fb": "Skala 1:2 betyder att 1 mm på ritningen motsvarar 2 mm i verkligheten. Ritningen är alltså hälften så stor som föremålet. Då blir hålet 10 × 2 = 20 mm i verkligheten.\n5 mm hade varit rätt om man delat i stället för att multiplicera. 10 mm gäller bara i skala 1:1."}, {"type": "short", "q": "Vad kallas internets ”telefonkatalog”, som översätter namn som wikipedia.org till nummer som datorerna förstår? Svara med en förkortning.", "answers": ["DNS"], "fb": "Det kallas DNS. Varje enhet på internet har en IP-adress, ett nummer. Namn är lättare för människor att komma ihåg, så DNS slår upp vilket nummer som hör till namnet du skriver i adressfältet."}, {"type": "sort", "q": "Placera varje exempel under rätt sorts uppkoppling.", "categories": ["Fast nät", "Mobilt nät", "Wifi"], "items": [{"t": "Fiber till hemmet", "c": 0}, {"t": "Fungerar bara där kabeln är dragen", "c": 0}, {"t": "4G och 5G", "c": 1}, {"t": "Radio mellan telefonen och en mast", "c": 1}, {"t": "Skolans trådlösa nät i klassrummet", "c": 2}, {"t": "Radio de sista metrarna mellan datorn och en router", "c": 2}], "fb": "Fast nät går i kabel, antingen fiber eller äldre kopparkabel. Det är snabbt och stabilt men finns bara där kabeln finns. Mobilt nät, som 4G och 5G, är radio mellan mobilen och en mast, och masten är i sin tur kopplad till det fasta nätet. Wifi är radio bara de sista metrarna inomhus mellan datorn och routern. Resten av vägen går nästan alltid i kabel."}, {"type": "multi", "q": "Vilka påståenden om arbetsminnet (RAM) stämmer?", "options": ["Det töms alltid när strömmen bryts", "Det håller det som datorn arbetar med just nu", "Det är där dina bilder och dokument sparas permanent", "Det sitter som smala, avlånga skivor bredvid processorn"], "correct": [0, 1, 3], "fb": "A, B och D stämmer. Arbetsminnet är datorns korttidsminne, som en arbetsbänk där det som används just nu ligger framme. Det är snabbt men töms när strömmen bryts. Det sitter som smala, avlånga skivor i rad nära processorn.\nC är fel: filer sparas permanent på lagringen, till exempel en SSD, som behåller innehållet även utan ström."}, {"type": "order", "q": "Ordna vad som händer när du startar en dator, från först till sist.", "items": ["Strömmen slås på", "Firmware (BIOS eller UEFI) startar och kontrollerar processor, minne och lagring", "Firmware letar upp operativsystemet på lagringen och lämnar över till det", "Operativsystemets kärna laddas in i arbetsminnet", "Drivrutiner och tjänster för nätverk, ljud och skärm startar", "Inloggningen visas"], "fb": "När datorn är avstängd är arbetsminnet tomt och processorn vet ingenting. Därför är uppstarten en kedja där varje steg laddar nästa. Först får delarna ström. Sedan körs firmware, ett litet program i ett chip, som kontrollerar hårdvaran och hittar operativsystemet. Operativsystemets innersta del laddas in i arbetsminnet, därefter startar drivrutiner och tjänster, och sist kan du logga in."}, {"type": "sort", "q": "Placera varje system under styrning eller reglering.", "categories": ["Styrning", "Reglering"], "items": [{"t": "Kaffebryggare som stänger av värmeplattan efter 40 minuter", "c": 0}, {"t": "Trafikljus som byter färg med en fast cykel", "c": 0}, {"t": "Gatlyktor som tänds klockan 17 varje dag", "c": 0}, {"t": "Kylskåp som håller 5 °C", "c": 1}, {"t": "Farthållare i en bil", "c": 1}, {"t": "Autopilot i ett flygplan", "c": 1}], "fb": "Vid styrning gör systemet bara det det blivit tillsagt, utan att mäta resultatet. Kaffebryggaren, trafikljuset och gatlyktorna följer en tid och märker inget av hur det blev. Vid reglering mäter systemet hela tiden resultatet och rättar till det. Kylskåpet mäter temperaturen, farthållaren mäter farten och autopiloten mäter flygplanets kurs och höjd."}, {"type": "match", "q": "Para ihop varje begrepp från ritteknik med rätt förklaring. En förklaring passar inget av begreppen.", "pairs": [["Skala", "Förhållandet mellan ritningens storlek och verkligheten"], ["Detalj", "En förstoring av en del av ritningen"], ["Teknisk rapport", "Ett skriftligt dokument om idén, arbetet och resultatet"], ["Måttsättning", "Längd, bredd och höjd utsatta på ritningen"]], "extra": ["En lista över alla delar och material som behövs"], "fb": "Skalan säger hur stor ritningen är jämfört med verkligheten. En detalj förstorar en liten del så att den syns tydligt. Den tekniska rapporten beskriver i ord hur idén växte fram och hur det blev. Måttsättningen gör att någon annan kan tillverka föremålet i rätt storlek. En lista över delar och material kallas stycklista."}, {"type": "tf", "q": "Bedöm om varje påstående om http, https och certifikat är sant eller falskt.", "items": [{"t": "Med http skickas informationen okrypterad, så den som snappar upp den på vägen kan läsa den.", "a": true}, {"t": "Om adressfältet visar att anslutningen är säker är webbplatsen garanterat ingen bluff.", "a": false}, {"t": "Certifikatet visar att adressen tillhör den som driver webbplatsen.", "a": true}, {"t": "Om webbläsaren varnar för ett ogiltigt certifikat kan man gå vidare så länge sidan ser normal ut.", "a": false}], "fb": "Http är som ett vykort som alla på vägen kan läsa. Https krypterar informationen, som ett förseglat kuvert. Https kräver också ett certifikat, webbplatsens digitala legitimation.\nMen en säker anslutning betyder bara att ingen kan läsa med på vägen. Även bedragare kan ha https, så du måste ändå kontrollera adressen. Varnar webbläsaren för certifikatet ska du stanna och inte gå vidare."}, {"type": "order", "q": "Du öppnar ett dokument i Google Docs på skolans Chromebook. Ordna begärans väg, från din dator till dokumentet.", "items": ["Chromebooken skickar en begäran", "Wifi-punkten tar emot radiosignalen", "Skolans router skickar trafiken vidare", "En fiberkabel för trafiken till operatören", "Internet för trafiken vidare till rätt datahall", "Servern i datahallen skickar tillbaka dokumentet"], "fb": "Bara första biten, från datorn till wifi-punkten, går via radio. Sedan skickar skolans router trafiken vidare i fiberkabel, där informationen färdas som ljus. Operatören kopplar skolan till internet, som är ett nät av nät, och trafiken når datahallen där dokumentet ligger. Svaret tar samma väg tillbaka."}, {"type": "single", "q": "Vilken del ger ström till alla andra delar i en stationär dator?", "options": ["Processorn", "Nätaggregatet", "Grafikkortet", "Arbetsminnet"], "correct": 1, "fb": "Nätaggregatet (PSU) är lådan där strömkabeln går in. Det gör om strömmen från vägguttaget och fördelar den med buntar av kablar till alla delar. I en bärbar dator gör batteriet en liknande uppgift.\nProcessorn räknar, grafikkortet skapar bilden och arbetsminnet håller det datorn arbetar med just nu. Alla tre behöver ström men ger ingen."}, {"type": "match", "q": "Para ihop varje ord med rätt förklaring. En förklaring passar inget av orden.", "pairs": [["Drivrutin", "Översätter mellan operativsystemet och en viss hårdvarudel"], ["Firmware", "Mjukvara som sitter fast i ett chip på själva hårdvaran"], ["Kärna", "Operativsystemets innersta del"], ["Gränssnitt", "Fönster, knappar och menyer som du styr datorn med"]], "extra": ["Ett program eller en flik som körs just nu"], "fb": "En drivrutin är en tolk: varje skrivare eller grafikkort tar emot order på sitt eget sätt. Firmware finns i chip på bland annat SSD:n, tangentbordet och routern och ligger på gränsen mellan hårdvara och mjukvara. Kärnan är operativsystemets innersta del, som styr hårdvaran. Gränssnittet är det du ser och klickar på. Ett program eller en flik som körs just nu kallas en process."}, {"type": "single", "q": "Ett akvarium har en värmare med termostat inställd på 25 °C. Termometern visar 23 °C. Vilket påstående stämmer?", "options": ["Ärvärdet är 25 °C, så värmaren slås av", "Börvärdet är 23 °C, så värmaren slås på", "Börvärdet är 25 °C, så värmaren slås på", "Ärvärdet är 23 °C, så värmaren slås av"], "correct": 2, "fb": "Börvärdet är det värde systemet ska hålla, alltså hur det bör vara: 25 °C. Ärvärdet är det sensorn mäter just nu, alltså hur det är: 23 °C. Ärvärdet är för lågt, så värmaren slås på tills vattnet har nått 25 °C.\nMinnesregel: bör = hur det bör vara, är = hur det är."}, {"type": "sort", "q": "Placera varje bedrägeriförsök under rätt metod.", "categories": ["Nätfiske", "Smishing", "Vishing"], "items": [{"t": "Mejl: ”Ditt konto stängs i dag, logga in via länken”", "c": 0}, {"t": "Mejl som ser ut att komma från skolan och ber om ditt lösenord", "c": 0}, {"t": "Sms: ”Ditt paket väntar, betala tullavgift via länken”", "c": 1}, {"t": "Sms om att du har vunnit en mobil och ska klicka för att hämta den", "c": 1}, {"t": "Någon ringer och säger sig vara från banken", "c": 2}, {"t": "Ett samtal från ”support” som ber dig legitimera dig med BankID", "c": 2}], "fb": "Nätfiske (phishing) sker med falska mejl som lockar dig till en falsk sida. Smishing är samma sak fast via sms. Vishing sker i ett telefonsamtal där någon låtsas vara banken, polisen eller support. Målet är detsamma: att få dig att lämna ut lösenord, koder eller pengar."}, {"type": "match", "q": "Para ihop varje ord med rätt förklaring. En förklaring passar inget av orden.", "pairs": [["Nedladdning", "Hur mycket data du kan ta emot per sekund"], ["Uppladdning", "Hur mycket data du kan skicka iväg per sekund"], ["Router", "Apparat som skickar trafiken vidare mellan nätverk"], ["Mast", "Antenn som tar emot och skickar mobilsignaler"]], "extra": ["Tiden det tar för en signal att gå från en satellit till jorden"], "fb": "Nedladdning och uppladdning mäts i Mbit/s, megabit per sekund. Nedladdningen märks när du tittar på video, uppladdningen när du skickar iväg en bild. Routern kopplar ihop nätverk, till exempel skolans nät med internet. Masten tar emot radiosignaler från mobiler och är kopplad till det fasta nätet."}, {"type": "multi", "q": "Vilka av följande sköter operativsystemet?", "options": ["Att ge varje program en egen del av arbetsminnet", "Att räkna ut svaret i en miniräknare-app", "Att bestämma vilka låtar som ska ingå i en spellista", "Att omvandla strömmen från vägguttaget till rätt spänning"], "correct": [0], "fb": "Bara A stämmer. Operativsystemet fördelar arbetsminnet så att varje program får en egen del och inte skriver i någon annans. Det fördelar också processorn, håller ordning på filerna, pratar med hårdvaran via drivrutiner och ger dig ett gränssnitt.\nB och C är uppgifter för applikationerna, alltså miniräknaren och musikappen. D är en uppgift för hårdvaran, nätaggregatet."}, {"type": "tf", "q": "Bedöm om varje påstående om styrning och reglering är sant eller falskt.", "items": [{"t": "I blockschemat för ett styrt system går ingen pil tillbaka från utsignalen.", "a": true}, {"t": "Ett reglerat system är oftast enklare och billigare än ett styrt.", "a": false}, {"t": "Styrning kallas också ett slutet system.", "a": false}, {"t": "Ett reglerat system kan hålla resultatet jämnt även när något stör.", "a": true}], "fb": "Styrning är ett öppet system: utsignalen påverkar inte insignalen, så ingen pil går tillbaka. Reglering är ett slutet system, där utsignalen påverkar det som mäts. Därför kan ett reglerat system märka störningar och rätta till dem. Fördelen med styrning är att den är enkel och billig, eftersom det inte behövs någon sensor som mäter resultatet."}, {"type": "short", "q": "Vad heter det största kretskortet i datorn, som alla andra delar sitter i eller kopplas till? Svara med ett ord.", "answers": ["moderkort", "moderkortet", "moderkorten", "motherboard"], "fb": "Det heter moderkortet. Där sitter processorn, arbetsminnet och ofta lagringen, och där kopplas grafikkort, portar och nätaggregat in. Genom moderkortet skickar delarna information till varandra, ungefär som ett vägnät."}, {"type": "cloze", "q": "Välj rätt ord i varje lucka.", "text": "En bild av föremålet sett från en viss riktning, till exempel ovanifrån, kallas en {0}. Genom mitten av ett runt hål ritas en {1} med streck-prick-streck. Linjerna som visar var ett mått börjar och slutar kallas {2}.", "blanks": [{"options": ["vy", "skiss", "detalj", "skala"], "correct": 0}, {"options": ["centrumlinje", "måttlinje", "hjälplinje", "snittlinje"], "correct": 0}, {"options": ["hjälplinjer", "centrumlinjer", "konturlinjer", "snittlinjer"], "correct": 0}], "fb": "En vy visar föremålet framifrån, ovanifrån eller från sidan. Ett runt hål ritas som en cirkel med en centrumlinje (streck-prick-streck) genom mitten. Hjälplinjerna visar var måttet börjar och slutar, och mellan dem ritas måttlinjen: ett tunt, helt streck med pilar i ändarna."}, {"type": "single", "q": "En kompis skriver på Snapchat: ”Jag är utelåst från mitt konto, kan du skicka koden du nyss fick på sms?” Vad är klokast att göra?", "options": ["Skicka koden, eftersom meddelandet kommer från kompisens konto", "Svara och fråga om det verkligen är kompisen innan du skickar koden", "Skicka bara hälften av siffrorna, så att koden inte kan användas", "Skicka inte koden, och kontakta kompisen på annat sätt, till exempel genom att ringa"], "correct": 3, "fb": "Det här är ett typiskt tecken på kontokapning: kompisens konto kan vara kapat, och bedragaren vill använda koden för att ta över ditt konto också. Ge aldrig ut koder du får på sms.\nAtt svara i samma chatt hjälper inte (B), eftersom det kan vara bedragaren som svarar. Även en del av koden kan räcka eller hjälpa bedragaren (C). Ring eller prata med kompisen direkt, och fråga en vuxen om du är osäker."}, {"type": "tf", "q": "Bedöm om varje påstående om kablarna på havsbotten är sant eller falskt.", "items": [{"t": "Nästan all internettrafik mellan Europa och USA går via satelliter.", "a": false}, {"t": "Kablarna på havsbotten kan vara tusentals kilometer långa.", "a": true}, {"t": "Om en sådan kabel går sönder slutar internet att fungera i hela landet tills den är lagad.", "a": false}, {"t": "Kablarna på havsbotten för informationen som elektricitet i kopparledningar.", "a": false}], "fb": "Nästan all trafik mellan kontinenterna går i kablar på havsbotten, inte via satelliter. Kablarna innehåller fiber, där informationen färdas som ljus, och kan vara tusentals kilometer långa. Går en kabel sönder, till exempel av ett ankare, leds trafiken om via andra kablar. Det kan bli långsammare tills ett särskilt fartyg har lagat kabeln."}, {"type": "sort", "q": "Placera varje exempel under hårdvara eller mjukvara.", "categories": ["Hårdvara", "Mjukvara"], "items": [{"t": "Processorn", "c": 0}, {"t": "Skärmen", "c": 0}, {"t": "Tangentbordet", "c": 0}, {"t": "Windows", "c": 1}, {"t": "Minecraft", "c": 1}, {"t": "En drivrutin till skrivaren", "c": 1}], "fb": "Hårdvara är de fysiska delarna som du kan ta på. Mjukvara är instruktioner som talar om för hårdvaran vad den ska göra. Den kan du inte ta på, eftersom den är lagrad som ettor och nollor. Operativsystem som Windows, spel som Minecraft och drivrutiner är alla mjukvara. Liknelse: hårdvaran är pianot, mjukvaran är noterna."}, {"type": "multi", "q": "En brandvarnare piper när den känner rök. Vilka påståenden om brandvarnaren stämmer?", "options": ["Den har en sensor som ger en insignal", "Pipandet minskar mängden rök som sensorn mäter", "Den är ett exempel på styrning", "Den jämför röken med ett börvärde och justerar tills röken är borta"], "correct": [0, 2], "fb": "A och C stämmer. Brandvarnaren har en sensor som känner av rök, och utsignalen är pipandet. Men pipandet påverkar inte röken som sensorn mäter. Därför är det styrning, trots att det finns en sensor.\nB och D är fel: brandvarnaren gör ingenting åt röken. Det är inte sensorn som avgör om ett system är reglerat, utan om utsignalen påverkar det som mäts."}, {"type": "single", "q": "Ett föremål har en kanal inuti som inte syns utifrån. Vad ritar man för att visa hur det ser ut på insidan?", "options": ["Ett snitt", "En detalj", "En vy ovanifrån", "En 3D-vy"], "correct": 0, "fb": "Ett snitt är en genomskärning: man ritar föremålet som om det vore uppskuret. Ytorna som skurits igenom markeras med linjer, och snittet får ett namn, till exempel A–A.\nEn detalj förstorar bara en del av ritningen, och vyer och 3D-vyer visar föremålet utifrån."}, {"type": "cloze", "q": "Välj rätt ord i varje lucka.", "text": "Ditt meddelande passerar många {0} på vägen till mottagaren. {1} gör om informationen till en kod som bara mottagaren kan läsa. För att göra om koden till vanlig text igen behövs en {2}.", "blanks": [{"options": ["routrar", "webbläsare", "appar", "skärmar"], "correct": 0}, {"options": ["Kryptering", "Komprimering", "Nedladdning", "Uppdatering"], "correct": 0}, {"options": ["nyckel", "server", "webbadress", "IP-adress"], "correct": 0}], "fb": "På vägen skickas meddelandet vidare av många routrar, och vem som helst längs vägen skulle kunna snappa upp det. Kryptering gör om informationen till obegripliga tecken. Mottagaren har nyckeln som behövs för att dekryptera, alltså göra om koden till vanlig text igen."}, {"type": "single", "q": "Många Chromebooks saknar fläkt. Vad är den troligaste förklaringen?", "options": ["Skärmen fungerar som kylfläns och leder bort all värme från processorn", "Processorn är strömsnål och blir inte så varm, eftersom mycket av arbetet sker i molnet", "Arbetsminnet tar över processorns arbete när det blir för varmt", "En Chromebook stängs av automatiskt efter en kvart för att svalna"], "correct": 1, "fb": "All elektronik blir varm när den arbetar. En Chromebook har oftast en svag och strömsnål processor, eftersom mycket av arbetet sker på datorer i molnet. Den blir inte så varm att den behöver fläkt.\nSkärmen är ingen kylfläns (A), arbetsminnet kan inte räkna som en processor (C) och en Chromebook stängs inte av efter en viss tid för att svalna (D)."}, {"type": "multi", "q": "Hela klassen mäter hastigheten på skolans wifi samtidigt. Vilka påståenden stämmer?", "options": ["Hastigheten sjunker för var och en, eftersom alla delar på samma förbindelse ut till internet", "Den som sitter långt från wifi-punkten får ofta svagare signal", "Den som byter till mobilnätet får alltid kortare svarstid", "Väggar mellan datorn och wifi-punkten påverkar inte signalen"], "correct": [0, 1], "fb": "A och B stämmer. Alla i klassrummet delar på samma ledning ut till internet, och när alla mäter samtidigt sjunker hastigheten, som en motorväg i rusningstrafik. Radiosignalen blir svagare ju längre bort man är.\nC är fel: mobilnätet har ofta längre och mer varierande svarstid än ett fast nät. D är fel: väggar försvagar radiosignalen."}, {"type": "single", "q": "Varför går det inte att installera ett Windows-program på en iPhone?", "options": ["iPhonen har för liten skärm för program som är gjorda för datorer", "Windows-program kräver en snabbare internetuppkoppling än mobilen har", "En iPhone saknar processor och kan därför bara köra webbappar", "Programmet är gjort för att be Windows om hjälp, och det förstår inte iOS"], "correct": 3, "fb": "Applikationer pratar aldrig direkt med hårdvaran. De ber operativsystemet om det de behöver, till exempel att spara en fil. Ett Windows-program ställer sina frågor på ett sätt som bara Windows förstår, så det fungerar inte i iOS.\nSkärmstorleken (A) och uppkopplingen (B) är inte skälet, och en iPhone har förstås en processor (C)."}, {"type": "short", "q": "Vad kallas skillnaden mellan börvärdet och ärvärdet i ett reglerat system? Svara med ett ord.", "answers": ["reglerfel", "reglerfelet", "regelfel"], "fb": "Skillnaden kallas reglerfel. Regulatorn jämför hela tiden ärvärdet med börvärdet och försöker göra reglerfelet så litet som möjligt. Är termostaten inställd på 21 °C och termometern visar 18 °C är reglerfelet 3 grader."}, {"type": "multi", "q": "Vilka regler gäller för måttsättning på en teknisk ritning?", "options": ["Måtten anges i millimeter om inget annat står", "Diameter anges med bokstaven D framför måttet", "Måtten skrivs alltid med enheten efter, till exempel 25 mm", "Måttlinjer ritas med tjocka, streckade linjer"], "correct": [0], "fb": "Bara A stämmer. På tekniska ritningar skrivs måtten i millimeter, och därför behövs ingen enhet efter siffran.\nB är fel: diameter anges med tecknet Ø framför måttet. C är fel eftersom enheten utelämnas. D är fel: måttlinjer ritas tunna och hela, med pilar i ändarna."}, {"type": "match", "q": "Para ihop varje ord med rätt förklaring. En förklaring passar inget av orden.", "pairs": [["Internet", "Kablar, routrar, master och datahallar som kopplar ihop datorer över hela världen"], ["Webbplats", "Sidor med en egen adress som ligger lagrade på en server"], ["Webbläsare", "Program som hämtar och visar sidor från webben"], ["App", "Program installerat på enheten som själv hämtar det den behöver via internet"]], "extra": ["Regler för hur man beter sig schysst mot andra på nätet"], "fb": "Internet är själva nätet, som ett vägnät. En webbplats är som en butik längs vägen, och alla webbplatser tillsammans kallas webben. Webbläsaren är bilen som tar dig dit. En app är som butikens egen hemleverans: den hämtar själv det den behöver, utan webbläsare. Regler för hur man beter sig på nätet kallas nätetikett."}, {"type": "short", "q": "Vad kallas fiberkablarna på havsbotten som för internettrafik mellan länder och kontinenter? Svara med ett ord.", "answers": ["sjökabel", "sjökablar", "sjökabeln", "sjökablarna", "undervattenskabel", "undervattenskablar"], "fb": "De kallas sjökablar. Flera sjökablar går in i land i Sverige och förbinder oss med länderna runt Östersjön. På submarinecablemap.com finns en karta över världens sjökablar och vem som äger dem."}, {"type": "tf", "q": "Bedöm om varje påstående om värme och kylning i datorn är sant eller falskt.", "items": [{"t": "Grafikkortet sitter alltid inbyggt i processorn.", "a": false}, {"t": "Processorn sitter ofta under en kylfläns med en fläkt.", "a": true}, {"t": "Utan kylning kan datorn bli långsammare eller stänga av sig själv.", "a": true}, {"t": "Elektronik blir svalare ju hårdare den arbetar.", "a": false}], "fb": "Processorn sitter mitt på moderkortet, ofta under en stor kylfläns med fläkt. Elektronik blir varmare ju hårdare den arbetar, och blir den för varm går datorn långsammare eller stänger av sig för att skydda sig.\nGrafikkortet kan vara inbyggt i processorn, men i många datorer är det ett eget kort med fläktar och skärmuttag."}, {"type": "cloze", "q": "Välj rätt ord i varje lucka.", "text": "Programmerare skriver kod i ett {0}, till exempel Python. Koden översätts till {1}, som är det enda processorn förstår. Programmet lagras som ettor och nollor på {2}.", "blanks": [{"options": ["programspråk", "operativsystem", "gränssnitt", "protokoll"], "correct": 0}, {"options": ["maskinkod", "firmware", "drivrutiner", "HTML"], "correct": 0}, {"options": ["SSD:n", "skärmen", "nätaggregatet", "fläkten"], "correct": 0}], "fb": "Ett program är en lång lista med instruktioner skrivna i ett programspråk som Python, JavaScript eller C++. Processorn förstår bara maskinkod, ettor och nollor, så koden måste översättas. Programmet lagras på datorns lagring, till exempel SSD:n, och laddas in i arbetsminnet när det körs."}, {"type": "match", "q": "När du duschar och justerar kranen tills vattnet känns lagom är du själv en regulator. Para ihop varje del av regleringen med vad den motsvarar i duschen. En beskrivning blir över.", "pairs": [["Sensor", "Handen som känner hur varmt vattnet är"], ["Bearbetning", "Hjärnan som jämför med hur varmt du vill ha det"], ["Utsignal", "Handen som vrider på kranen"], ["Återkoppling", "Den nya temperaturen känns av igen"]], "extra": ["Vattnet som rinner ner i avloppet"], "fb": "Handen är sensorn som mäter ärvärdet. Hjärnan jämför med börvärdet, hur varmt du vill ha det. Utsignalen är att handen vrider på kranen. Kranen ändrar vattnets temperatur, som handen känner igen: det är återkopplingen. Vrider du på kranen och kliver in utan att känna efter är det i stället styrning."}, {"type": "multi", "q": "Du får ett meddelande som ser ut att komma från din bank. Vilka av följande är varningstecken på bedrägeri?", "options": ["Du måste agera inom 24 timmar, annars stängs ditt konto", "Avsändaren ber dig legitimera dig med BankID", "Länken går till en adress som liknar men inte är bankens", "Du får ett erbjudande som verkar för bra för att vara sant"], "correct": [0, 1, 2, 3], "fb": "Alla fyra är varningstecken. Bedragare skapar brådska så att du inte hinner tänka, de ber om koder eller BankID, de använder länkar med konstiga adresser och de lockar med för bra erbjudanden. Gyllene regel: ge aldrig ut koder och legitimera dig aldrig med BankID för att någon har kontaktat dig. Ring själv till bankens riktiga nummer om du är osäker."}, {"type": "single", "q": "Varför byggs datahallar gärna i kalla trakter, till exempel kring Luleå?", "options": ["Den kalla uteluften kan användas för att kyla datorerna", "Radiosignaler färdas snabbare i kall luft", "Fiberkablar leder ljus bättre när det är minusgrader", "Där bor få människor, så det blir mindre trafik på nätet"], "correct": 0, "fb": "Datorer blir varma när de arbetar, och i en datahall står tusentals av dem. I Norrbotten kan den kalla luften utomhus användas för att kyla dem, vilket sparar energi.\nKyla gör inte radio eller fiber snabbare (B, C). Trafiken till en datahall kommer från användare i hela världen, inte bara från trakten runt omkring (D)."}, {"type": "tf", "q": "Bedöm om varje påstående om tekniska ritningar är sant eller falskt.", "items": [{"t": "Ett snitt får ett namn, till exempel A–A.", "a": true}, {"t": "Ytorna som har skurits igenom i ett snitt lämnas helt omarkerade.", "a": false}, {"t": "Varje mått sätts ut en gång, i den vy där det syns tydligast.", "a": true}, {"t": "En 3D-skiss visar föremålet från en enda riktning, rakt framifrån.", "a": false}], "fb": "Varje snitt får ett namn, till exempel A–A eller B–B, och ytorna som skurits igenom markeras med linjer. Ett mått sätts bara ut en gång, i den vy där det syns bäst, annars blir ritningen rörig och det kan uppstå motsägelser.\nEn 3D-skiss visar flera sidor av föremålet på samma gång. Det är en vy framifrån som visar en enda riktning."}, {"type": "short", "q": "Vad kallas ett fel i koden i ett program? Svara med ett ord.", "answers": ["bugg", "buggar", "buggen", "bug", "buggarna"], "fb": "Ett fel i koden kallas bugg. Program består av många rader kod, ett operativsystem av tiotals miljoner, så buggar är vanliga. När de hittas rättas de med uppdateringar."}, {"type": "order", "q": "En termostat ska hålla 21 °C i ett rum. Ordna vad som händer, från först till sist.", "items": ["Sensorn mäter att det är 18 °C i rummet", "Termostaten jämför med de inställda 21 °C", "Elementet slås på", "Rummet blir varmare och sensorn mäter igen", "Elementet slås av när det är 21 °C"], "fb": "Det här är reglering. Sensorn mäter ärvärdet, 18 °C. Termostaten jämför med börvärdet, 21 °C, och eftersom det är för kallt slås elementet på. Värmen ändrar temperaturen som sensorn mäter, och när rummet nått 21 °C slås elementet av. Systemet fortsätter mäta hela tiden."}, {"type": "single", "q": "En äldre dator med hårddisk (HDD) får en SSD i stället. Vilken skillnad märks mest?", "options": ["Bilden på skärmen får skarpare färger", "Wifi-signalen blir starkare", "Datorn startar och öppnar program och filer snabbare", "Datorn kan räkna snabbare i spel eftersom processorn byts"], "correct": 2, "fb": "En SSD sparar data i minneskretsar utan rörliga delar, medan en hårddisk har en skiva som snurrar. Därför går det mycket snabbare att läsa från en SSD, och datorn startar och öppnar filer snabbare.\nFärgerna beror på skärmen och grafikkortet (A), wifi beror på nätverkskortet och avståndet (B), och processorn byts inte när man byter lagring (D)."}, {"type": "multi", "q": "Vilka påståenden om AI-chattbottar stämmer?", "options": ["De är tränade på enorma mängder text", "De kan hitta på fakta och källor och ändå låta helt säkra", "Din fråga skickas över internet till datorer i en datahall", "Två olika chattbottar ger alltid samma svar på samma fråga"], "correct": [0, 1, 2], "fb": "A, B och C stämmer. En chattbot har lärt sig mönster i språk från enorma mängder text och räknar ut vilka ord som troligast kommer härnäst. Den slår inte upp svaret, och därför kan den hitta på saker som låter trovärdiga. Den körs i molnet, så din fråga skickas till en datahall.\nD är fel: olika tjänster är tränade på olika sätt och ger olika svar. Kontrollera därför viktiga fakta i en annan källa."}, {"type": "cloze", "q": "Välj rätt ord i varje lucka.", "text": "I en {0} färdas informationen som ljus i tunna trådar av glas. Den äldre sortens kabel är gjord av {1}. När du sparar ett dokument i molnet hamnar det på {2} som är byggda för att arbeta dygnet runt.", "blanks": [{"options": ["fiberkabel", "kopparkabel", "elkabel", "antennkabel"], "correct": 0}, {"options": ["koppar", "plast", "aluminium", "gummi"], "correct": 0}, {"options": ["servrar", "routrar", "wifi-punkter", "master"], "correct": 0}], "fb": "Fiber är snabbt och klarar långa avstånd, eftersom informationen färdas som ljus i glastrådar. Äldre fasta nät använder kopparkabel. Dokument i molnet lagras på servrar: datorer med processor, minne och lagring, byggda för att svara många användare samtidigt."}, {"type": "tf", "q": "Bedöm om varje påstående om applikationer är sant eller falskt.", "items": [{"t": "Google Docs är ett exempel på en webbapp.", "a": true}, {"t": "Applikationer skickar sina order direkt till hårdvaran, utan att gå via operativsystemet.", "a": false}, {"t": "En annonsblockerare i webbläsaren är ett exempel på ett tillägg.", "a": true}, {"t": "En tjänst kan bara finnas i en form: antingen som installerat program eller som webbapp.", "a": false}], "fb": "En webbapp körs i webbläsaren, och mycket av arbetet sker på servrar i molnet. Ett tillägg körs inuti en annan app, oftast webbläsaren.\nApplikationer pratar aldrig direkt med hårdvaran, utan ber operativsystemet om det de behöver. Många tjänster finns i flera former samtidigt: Spotify finns som installerat program, mobilapp och webbapp."}, {"type": "single", "q": "Vad är utsignalen i en bils farthållare?", "options": ["Farten som bilen kör i just nu", "Mer eller mindre gas till motorn", "Farten som föraren har ställt in", "Sensorn som mäter hur fort hjulen snurrar"], "correct": 1, "fb": "Farthållaren mäter bilens fart (ärvärdet) och jämför med den inställda farten (börvärdet). Utsignalen är att den ger mer eller mindre gas. Gasen ändrar farten, som mäts igen, och därför är det reglering.\nFarten just nu är ärvärdet (A), den inställda farten är börvärdet (C) och sensorn ger insignalen (D)."}, {"type": "sort", "q": "Placera varje påstående under skiss eller ritning.", "categories": ["Skiss", "Ritning"], "items": [{"t": "Görs snabbt på frihand", "c": 0}, {"t": "Används för att utveckla och visa en idé", "c": 0}, {"t": "Behöver inte vara exakt", "c": 0}, {"t": "Har mått utsatta", "c": 1}, {"t": "Följer regler så att någon annan kan tillverka efter den", "c": 1}, {"t": "Kan innehålla snitt och detaljer", "c": 1}], "fb": "En skiss är en snabb frihandsbild för att tänka och visa en idé. Den behöver inte vara exakt. En ritning är noggrann och måttsatt och följer regler, så att någon annan kan tillverka föremålet efter den. Därför kan en ritning också ha snitt, detaljer och en skala."}, {"type": "short", "q": "När en AI hittar på fakta, källor eller namn som inte stämmer brukar man säga att den … Svara med ett ord.", "answers": ["hallucinerar", "hallucinera", "hallucination", "hallucinationer", "hallucinerat"], "fb": "Man säger att den hallucinerar. Svaren kan låta helt säkra fast de är påhittade. Därför är ett AI-svar inget facit: kontrollera viktiga fakta i en annan källa, och skriv aldrig in personuppgifter eller lösenord."}, {"type": "order", "q": "En dator kan beskrivas som lager, där varje lager bara pratar med lagret närmast över och under. Ordna lagren uppifrån och ned.", "items": ["Användaren", "Applikationerna", "Operativsystemet med drivrutiner", "Hårdvaran med firmware i chippen"], "fb": "Användaren klickar och skriver i applikationerna, till exempel Minecraft eller Google Docs. Applikationerna når hårdvaran bara via operativsystemet, som styr hårdvaran med hjälp av drivrutiner. Längst ned finns hårdvaran: processor, minne, lagring och skärm. Webbappar använder dessutom hårdvara på andra platser, i molnet."}, {"type": "multi", "q": "Vilka påståenden om svarstid stämmer?", "options": ["Den mäts i Mbit/s", "Ett högre värde är bättre", "Den blir kortare ju fler som använder nätet samtidigt", "Den märks mest när man laddar ner stora filer"], "correct": [], "fb": "Inget av påståendena stämmer. Svarstid är tiden det tar för ett meddelande att ta sig fram och tillbaka, och den mäts i millisekunder (A). Ett lägre värde är bättre (B). När många använder nätet samtidigt blir det trängre och svarstiden brukar öka (C). Den märks mest i spel och videosamtal, där varje fördröjning syns direkt. Vid stora nedladdningar är det hastigheten i Mbit/s som spelar roll (D)."}, {"type": "single", "q": "Vilket av systemen är **INTE** ett exempel på reglering?", "options": ["En luftfuktare som stängs av när fukten i rummet når 45 procent", "En pump som startar när vattnet i en tank sjunker under en markering, och fyller på tills nivån är nådd igen", "Lampor i ett växthus som lyser starkare när en ljussensor vid plantorna mäter för lite ljus", "En spisplatta som är på i tio minuter enligt en timer"], "correct": 3, "fb": "Spisplattan med timer är styrning: den mäter aldrig hur varm maten blir och slås av när tiden har gått.\nDe andra tre är reglering, eftersom utsignalen påverkar det som mäts. Luftfuktaren ändrar fukten som den mäter, pumpen ändrar vattennivån som den mäter och lamporna ändrar ljuset som sensorn mäter."}, {"type": "tf", "q": "Bedöm om varje påstående om internet och webben är sant eller falskt.", "items": [{"t": "Internet och webben är två ord för exakt samma sak.", "a": false}, {"t": "Mejl och onlinespel använder internet men behöver ingen webbläsare.", "a": true}, {"t": "Webben är bara en av många tjänster som använder internet.", "a": true}, {"t": "Många tjänster, till exempel YouTube, finns både som webbplats och som app.", "a": true}], "fb": "Internet är själva nätet av kablar, routrar och datahallar. Webben är alla webbplatser tillsammans, och den är bara en av många tjänster som använder internet. Mejl, appar, spel och videosamtal använder också internet, ofta utan webbläsare. Många tjänster, som YouTube, går att använda både i webbläsaren och i en app."}, {"type": "single", "q": "En dator kan liknas vid en restaurang. Vad motsvarar operativsystemet?", "options": ["Gästerna som beställer mat", "Spisarna och kylskåpen i köket", "Kökschefen som fördelar spisarna och ser till att beställningarna inte krockar", "Rätterna på menyn"], "correct": 2, "fb": "Operativsystemet är som kökschefen: det fördelar processorn och minnet, håller ordning på förrådet (filerna) och ser till att programmen inte krockar.\nGästerna motsvarar användarna (A), köket med spisar och kylskåp är hårdvaran (B) och rätterna på menyn är applikationerna (D). Gästerna pratar aldrig direkt med spisen, precis som applikationerna går via operativsystemet."}, {"type": "cloze", "q": "Välj rätt ord i varje lucka.", "text": "En brödrost med timer är ett exempel på {0}. Den mäter {1} hur brunt brödet blir. Om man av misstag rostar en skiva som redan är rostad blir den därför {2}.", "blanks": [{"options": ["styrning", "reglering", "återkoppling", "ett börvärde"], "correct": 0}, {"options": ["aldrig", "hela tiden", "ibland", "varannan sekund"], "correct": 0}, {"options": ["bränd", "lagom brun", "ljusare", "kall"], "correct": 0}], "fb": "Brödrosten räknar bara ner tiden och slår sedan av värmen. Den har inget ärvärde för resultatet och vet inte alls hur brunt brödet blev. Därför märker den inte att skivan redan var rostad, och den blir bränd. Ett styrt system rättar inte till något som går fel."}, {"type": "single", "q": "Vad är en IP-adress?", "options": ["Ett nummer som fungerar som en enhets adress på internet", "Lösenordet som behövs för att ansluta till ett wifi", "Ett namn på en webbplats, till exempel wikipedia.org", "En lista över de webbplatser du har besökt"], "correct": 0, "fb": "Varje enhet på internet har en IP-adress, ett nummer som till exempel 185.230.63.186. Det fungerar som en postadress: utan den vet nätet inte vart informationen ska.\nEtt namn som wikipedia.org är en webbadress, som DNS översätter till en IP-adress (C). Wifi-lösenordet (B) och historiken i webbläsaren (D) är något helt annat."}, {"type": "multi", "q": "Vilka påståenden om en Chromebook stämmer?", "options": ["Den behöver en kraftfull processor, eftersom alla program körs på den egna datorn", "Dess operativsystem heter ChromeOS", "Den fungerar lika bra utan internet som med", "Filerna sparas främst på en stor hårddisk inuti datorn"], "correct": [1], "fb": "Bara B stämmer. ChromeOS bygger på Linux och har webbläsaren Chrome i centrum.\nA är fel: mycket av arbetet sker i molnet, så en Chromebook klarar sig med en svag processor och lite lagring. C är fel: eftersom webbappar och filer finns i molnet slutar det mesta att fungera utan internet. D är fel: filerna sparas i Google Drive, alltså på Googles servrar."}, {"type": "single", "q": "Vad är skimming?", "options": ["När någon tar över en kompis konto och ber om hjälp", "När en dold kortläsare på en bankomat eller betalterminal kopierar ditt kort", "När en snygg webbshop säljer märkesvaror som aldrig skickas", "När ett falskt sms lockar dig att betala via en länk"], "correct": 1, "fb": "Skimming betyder att ett bankkort kopieras med en dold kortläsare, till exempel på en bankomat. Varningstecken är ett löst eller konstigt tangentbord eller en udda kortspringa.\nA beskriver kontokapning, C en falsk webbshop och D smishing."}];
+const KEY = 'quiz-progress-' + META.id;
+const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+const TYPE_LABEL = {
+  single: 'Enval – välj ett alternativ',
+  multi: 'Flerval – ett eller flera alternativ kan vara rätta, och ibland inget',
+  tf: 'Sant eller falskt – bedöm varje påstående för sig',
+  match: 'Para ihop – välj rätt förklaring till varje begrepp. Alla förklaringar behöver inte användas.',
+  order: 'Ordna – flytta posterna med pilarna till rätt ordning',
+  cloze: 'Lucktext – välj rätt ord för varje lucka',
+  short: 'Kort svar – skriv svaret',
+  sort: 'Sortera – placera varje påstående i rätt kategori'
+};
+const TYPE_NAME = { single: 'Enval', multi: 'Flerval', tf: 'Sant eller falskt', match: 'Para ihop', order: 'Ordna', cloze: 'Lucktext', short: 'Kort svar', sort: 'Sortera' };
+
+const app = document.getElementById('app');
+const bar = document.getElementById('bar');
+const progressText = document.getElementById('progress-text');
+document.getElementById('title').textContent = META.title;
+document.title = META.title;
+
+let idx = 0, score = 0, answers = [];
+
+/* ---------- helpers ---------- */
+function h(tag, props) {
+  const e = document.createElement(tag);
+  if (props) for (const k in props) {
+    const v = props[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (let i = 2; i < arguments.length; i++) {
+    const kids = [].concat(arguments[i]);
+    for (const c of kids) if (c != null) e.append(c.nodeType ? c : document.createTextNode(c));
+  }
+  return e;
+}
+function rich(text) { // **fet** -> <strong>
+  const frag = document.createDocumentFragment();
+  String(text).split('**').forEach((part, i) => {
+    if (!part) return;
+    frag.append(i % 2 ? h('strong', null, part) : document.createTextNode(part));
+  });
+  return frag;
+}
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function norm(s) { return String(s).toLowerCase().replace(/[^0-9a-zåäöéü]/g, ''); }
+function same(a, b) { return a.length === b.length && a.every(x => b.includes(x)); }
+function select(options, onChange, placeholder) {
+  const s = h('select', { onchange: onChange }, h('option', { value: '' }, placeholder || 'Välj …'));
+  options.forEach(o => s.append(h('option', { value: o.v }, o.t)));
+  return s;
+}
+function mark(el, sym) { const m = el.querySelector('.mark'); if (m) m.textContent = sym; }
+
+/* ---------- question builders ----------
+   Each returns { el, complete(), evaluate() -> {correct, partial}, reveal() } */
+function buildSingle(q, change) {
+  const name = 'q' + idx, labels = [], inputs = [];
+  const wrap = h('div', { class: 'options' });
+  q.options.forEach((t, i) => {
+    const inp = h('input', { type: 'radio', name, value: i, onchange: () => { sync(); change(); } });
+    const lab = h('label', { class: 'opt' }, inp, h('span', { class: 'mark' }), h('span', null, LETTERS[i] + ') ' + t));
+    inputs.push(inp); labels.push(lab); wrap.append(lab);
+  });
+  function sync() { labels.forEach((l, i) => l.classList.toggle('sel', inputs[i].checked)); }
+  return {
+    el: wrap,
+    complete: () => inputs.some(i => i.checked),
+    evaluate() { return { correct: inputs[q.correct].checked, partial: false }; },
+    reveal() {
+      wrap.classList.add('locked');
+      inputs.forEach((inp, i) => {
+        inp.disabled = true;
+        if (i === q.correct) { labels[i].classList.add('right'); mark(labels[i], '✓'); }
+        else if (inp.checked) { labels[i].classList.add('wrong'); mark(labels[i], '✗'); }
+      });
+    }
+  };
+}
+function buildMulti(q, change) {
+  const labels = [], inputs = [];
+  const wrap = h('div', { class: 'options' });
+  q.options.forEach((t, i) => {
+    const inp = h('input', { type: 'checkbox', value: i, onchange: () => { sync(); change(); } });
+    const lab = h('label', { class: 'opt' }, inp, h('span', { class: 'mark' }), h('span', null, LETTERS[i] + ') ' + t));
+    inputs.push(inp); labels.push(lab); wrap.append(lab);
+  });
+  function sync() { labels.forEach((l, i) => l.classList.toggle('sel', inputs[i].checked)); }
+  const picked = () => inputs.map((x, i) => x.checked ? i : -1).filter(i => i >= 0);
+  return {
+    el: wrap,
+    complete: () => true,
+    evaluate() {
+      const p = picked(), exact = same(p, q.correct);
+      return { correct: exact, partial: !exact && p.some(i => q.correct.includes(i)) };
+    },
+    reveal() {
+      wrap.classList.add('locked');
+      inputs.forEach((inp, i) => {
+        inp.disabled = true;
+        const c = q.correct.includes(i);
+        if (c) { labels[i].classList.add('right'); mark(labels[i], '✓'); }
+        else if (inp.checked) { labels[i].classList.add('wrong'); mark(labels[i], '✗'); }
+      });
+    }
+  };
+}
+function buildTF(q, change) {
+  const rows = h('div', { class: 'rows' }), state = [], items = [];
+  q.items.forEach((it, i) => {
+    const name = 'tf' + idx + '_' + i;
+    const mk = (val, text) => {
+      const inp = h('input', { type: 'radio', name, value: val, onchange: () => { state[i] = val; sync(i); change(); } });
+      return { inp, lab: h('label', null, inp, text), val };
+    };
+    const yes = mk('1', 'Sant'), no = mk('0', 'Falskt');
+    const note = h('div', { class: 'note' });
+    const row = h('div', { class: 'row' }, h('div', { class: 'rowtext' }, h('span', { class: 'mark' }), (i + 1) + '. ' + it.t),
+      h('div', { class: 'tfbtns' }, yes.lab, no.lab), note);
+    items.push({ yes, no, row, note, it }); rows.append(row);
+  });
+  function sync(i) { const r = items[i]; r.yes.lab.classList.toggle('sel', state[i] === '1'); r.no.lab.classList.toggle('sel', state[i] === '0'); }
+  return {
+    el: rows,
+    complete: () => q.items.every((_, i) => state[i] != null),
+    evaluate() {
+      const n = q.items.filter((it, i) => (state[i] === '1') === it.a).length;
+      return { correct: n === q.items.length, partial: n > 0 && n < q.items.length };
+    },
+    reveal() {
+      rows.classList.add('locked');
+      items.forEach((r, i) => {
+        r.yes.inp.disabled = r.no.inp.disabled = true;
+        const ok = (state[i] === '1') === r.it.a;
+        r.row.classList.add(ok ? 'right' : 'wrong'); mark(r.row, ok ? '✓ ' : '✗ ');
+        (r.it.a ? r.yes : r.no).lab.classList.add('ans');
+        if (!ok) { (r.it.a ? r.no : r.yes).lab.classList.add('bad'); r.note.textContent = 'Rätt svar: ' + (r.it.a ? 'Sant' : 'Falskt'); }
+      });
+    }
+  };
+}
+function buildMatch(q, change) {
+  const rights = q.pairs.map(p => p[1]).concat(q.extra || []);
+  const order = shuffle(rights.map((t, i) => ({ i, t })));
+  const letterOf = {}; order.forEach((o, k) => { letterOf[o.i] = LETTERS[k]; });
+  const opts = order.map((o, k) => ({ v: o.i, t: LETTERS[k] }));
+  const pool = h('div', { class: 'pool' }, order.map((o, k) => h('div', null, LETTERS[k] + ') ' + o.t)));
+  const rows = h('div', { class: 'rows' }), sels = [], notes = [], rowEls = [];
+  q.pairs.forEach((p, i) => {
+    const s = select(opts, change); sels.push(s);
+    const note = h('div', { class: 'note' }); notes.push(note);
+    const row = h('div', { class: 'row' }, h('div', { class: 'rowtext' }, h('span', { class: 'mark' }), p[0]), s, note);
+    rowEls.push(row); rows.append(row);
+  });
+  const all = h('div', null, pool, rows);
+  return {
+    el: all,
+    complete: () => sels.every(s => s.value !== ''),
+    evaluate() {
+      const n = sels.filter((s, i) => Number(s.value) === i).length;
+      return { correct: n === sels.length, partial: n > 0 && n < sels.length };
+    },
+    reveal() {
+      sels.forEach((s, i) => {
+        s.disabled = true;
+        const ok = Number(s.value) === i;
+        rowEls[i].classList.add(ok ? 'right' : 'wrong'); mark(rowEls[i], ok ? '✓ ' : '✗ ');
+        if (!ok) notes[i].textContent = 'Rätt: ' + letterOf[i] + ') ' + q.pairs[i][1];
+      });
+    }
+  };
+}
+function buildOrder(q, change) {
+  const n = q.items.length;
+  let arr = shuffle([...q.items.keys()]);
+  while (n > 1 && arr.every((v, i) => v === i)) arr = shuffle(arr);
+  const list = h('div', { class: 'rows' });
+  let locked = false;
+  function draw() {
+    list.replaceChildren();
+    arr.forEach((v, pos) => {
+      const up = h('button', { type: 'button', 'aria-label': 'Flytta upp', disabled: locked || pos === 0, onclick: () => { [arr[pos - 1], arr[pos]] = [arr[pos], arr[pos - 1]]; draw(); } }, '↑');
+      const down = h('button', { type: 'button', 'aria-label': 'Flytta ner', disabled: locked || pos === n - 1, onclick: () => { [arr[pos + 1], arr[pos]] = [arr[pos], arr[pos + 1]]; draw(); } }, '↓');
+      const row = h('div', { class: 'row orderrow' }, h('span', { class: 'num' }, (pos + 1) + '.'), h('span', { class: 'rowtext' }, q.items[v]), locked ? null : h('div', { class: 'arrows' }, up, down));
+      if (locked) { const ok = v === pos; row.classList.add(ok ? 'right' : 'wrong'); row.prepend(h('span', { class: 'mark' }, ok ? '✓' : '✗')); }
+      list.append(row);
+    });
+  }
+  draw();
+  return {
+    el: list,
+    complete: () => true,
+    evaluate() {
+      const k = arr.filter((v, i) => v === i).length;
+      return { correct: k === n, partial: k > 0 && k < n };
+    },
+    reveal() {
+      locked = true; draw();
+      list.append(h('div', { class: 'correct-line' }, 'Rätt ordning: ' + q.items.map((t, i) => (i + 1) + '. ' + t).join('  →  ')));
+    }
+  };
+}
+function buildCloze(q, change) {
+  const wrap = h('div'), line = h('div', { class: 'cloze' }), sels = [];
+  q.text.split(/\{(\d+)\}/).forEach((part, i) => {
+    if (i % 2 === 0) { line.append(document.createTextNode(part)); return; }
+    const b = q.blanks[Number(part)];
+    const opts = shuffle(b.options.map((t, k) => ({ v: k, t })));
+    const s = select(opts, change, '…'); sels[Number(part)] = s; line.append(s);
+  });
+  wrap.append(line);
+  return {
+    el: wrap,
+    complete: () => sels.every(s => s.value !== ''),
+    evaluate() {
+      const k = sels.filter((s, i) => Number(s.value) === q.blanks[i].correct).length;
+      return { correct: k === sels.length, partial: k > 0 && k < sels.length };
+    },
+    reveal() {
+      sels.forEach((s, i) => { s.disabled = true; s.classList.add(Number(s.value) === q.blanks[i].correct ? 'right' : 'wrong'); });
+      const full = q.text.replace(/\{(\d+)\}/g, (m, n) => q.blanks[Number(n)].options[q.blanks[Number(n)].correct]);
+      wrap.append(h('div', { class: 'correct-line' }, 'Rätt: ' + full));
+    }
+  };
+}
+function buildShort(q, change) {
+  const inp = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', oninput: change, 'aria-label': 'Ditt svar' });
+  const wrap = h('div', null, inp);
+  return {
+    el: wrap,
+    complete: () => inp.value.trim() !== '',
+    evaluate() { return { correct: q.answers.map(norm).includes(norm(inp.value)), partial: false }; },
+    reveal() {
+      inp.disabled = true;
+      const ok = q.answers.map(norm).includes(norm(inp.value));
+      inp.classList.add(ok ? 'right' : 'wrong');
+      if (!ok) wrap.append(h('div', { class: 'correct-line' }, 'Rätt svar: ' + q.answers[0]));
+    }
+  };
+}
+function buildSort(q, change) {
+  const cats = q.categories.map((t, i) => ({ v: i, t }));
+  const rows = h('div', { class: 'rows' }), sels = [], notes = [], rowEls = [];
+  const order = shuffle([...q.items.keys()]);
+  const pos = {};
+  order.forEach((orig, p) => {
+    const it = q.items[orig];
+    const s = select(cats, change); sels[p] = s; pos[p] = orig;
+    const note = h('div', { class: 'note' }); notes[p] = note;
+    const row = h('div', { class: 'row' }, h('div', { class: 'rowtext' }, h('span', { class: 'mark' }), it.t), s, note);
+    rowEls[p] = row; rows.append(row);
+  });
+  return {
+    el: rows,
+    complete: () => sels.every(s => s.value !== ''),
+    evaluate() {
+      const k = sels.filter((s, p) => Number(s.value) === q.items[pos[p]].c).length;
+      return { correct: k === sels.length, partial: k > 0 && k < sels.length };
+    },
+    reveal() {
+      sels.forEach((s, p) => {
+        s.disabled = true;
+        const ok = Number(s.value) === q.items[pos[p]].c;
+        rowEls[p].classList.add(ok ? 'right' : 'wrong'); mark(rowEls[p], ok ? '✓ ' : '✗ ');
+        if (!ok) notes[p].textContent = 'Rätt: ' + q.categories[q.items[pos[p]].c];
+      });
+    }
+  };
+}
+const BUILDERS = { single: buildSingle, multi: buildMulti, tf: buildTF, match: buildMatch, order: buildOrder, cloze: buildCloze, short: buildShort, sort: buildSort };
+
+/* ---------- storage ---------- */
+function load() { try { const r = localStorage.getItem(KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ currentQuestion: idx + 1, score, answers })); } catch (e) {} }
+function clear() { try { localStorage.removeItem(KEY); } catch (e) {} }
+
+/* ---------- screens ---------- */
+function setProgress(text, pct) { progressText.textContent = text; bar.style.width = pct + '%'; }
+function show(card) { app.replaceChildren(card); window.scrollTo(0, 0); }
+
+function showIntro() {
+  setProgress('', 0);
+  const card = h('div', { class: 'card intro' },
+    h('p', { class: 'qtext' }, META.title),
+    (META.intro || []).map(t => h('p', null, t)),
+    h('p', null, 'Frågetyperna i det här quizet:'),
+    h('ul', null, META.types.map(t => h('li', null, h('strong', null, TYPE_NAME[t] + ': '), TYPE_LABEL[t].split(' – ').slice(1).join(' – ')))),
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => { idx = 0; score = 0; answers = []; showQuestion(); } }, 'Starta')));
+  show(card);
+}
+function showResume(saved) {
+  setProgress('', 0);
+  show(h('div', { class: 'card center' },
+    h('p', { class: 'qtext' }, 'Du har kommit till fråga ' + (saved.currentQuestion + 1) + ' av ' + quizData.length + ' (' + saved.score + ' rätt hittills)'),
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn', type: 'button', onclick: () => { idx = saved.currentQuestion; score = saved.score; answers = saved.answers; showQuestion(); } }, 'Fortsätt'),
+      h('button', { class: 'btn outline', type: 'button', onclick: () => { clear(); showIntro(); } }, 'Börja om'))));
+}
+function showQuestion() {
+  const q = quizData[idx];
+  setProgress('Fråga ' + (idx + 1) + ' av ' + quizData.length, (idx / quizData.length) * 100);
+  const checkBtn = h('button', { class: 'btn', type: 'button', disabled: true }, 'Kontrollera');
+  const fbBox = h('div');
+  const actions = h('div', { class: 'actions' }, checkBtn);
+  const ctl = BUILDERS[q.type](q, () => { checkBtn.disabled = !ctl.complete(); });
+  checkBtn.disabled = !ctl.complete();
+  checkBtn.addEventListener('click', () => {
+    const res = ctl.evaluate();
+    ctl.reveal();
+    answers[idx] = res.correct ? 1 : 0;
+    if (res.correct) score++;
+    save();
+    const cls = res.correct ? 'ok' : res.partial ? 'mid' : 'no';
+    const head = res.correct ? 'Rätt.' : res.partial ? 'Delvis rätt.' : 'Fel.';
+    fbBox.className = 'feedback ' + cls;
+    fbBox.replaceChildren(h('strong', null, head), ...String(q.fb).split('\n').map(p => h('p', null, rich(p))));
+    const last = idx === quizData.length - 1;
+    actions.replaceChildren(h('button', { class: 'btn', type: 'button', onclick: () => { if (last) showResults(); else { idx++; showQuestion(); } } }, last ? 'Visa resultat' : 'Nästa fråga →'));
+    fbBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  show(h('div', { class: 'card' }, h('p', { class: 'qtext' }, rich(q.q)), h('p', { class: 'qtype' }, TYPE_LABEL[q.type]), ctl.el, actions, fbBox));
+}
+function showResults() {
+  clear();
+  setProgress('Klart', 100);
+  const by = {};
+  quizData.forEach((q, i) => { by[q.type] = by[q.type] || [0, 0]; by[q.type][1]++; if (answers[i]) by[q.type][0]++; });
+  const wrongNums = quizData.map((q, i) => answers[i] ? null : i + 1).filter(Boolean);
+  show(h('div', { class: 'card center' },
+    h('p', { class: 'qtext' }, 'Resultat'),
+    h('p', null, 'Du svarade rätt på ' + score + ' av ' + quizData.length + ' frågor'),
+    h('table', { class: 'res' }, META.types.filter(t => by[t]).map(t => h('tr', null, h('td', null, TYPE_NAME[t]), h('td', null, by[t][0] + ' av ' + by[t][1])))),
+    wrongNums.length ? h('p', { class: 'qtype' }, 'Frågor att repetera: ' + wrongNums.join(', ')) : null,
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => { clear(); showIntro(); } }, 'Starta om'))));
+}
+
+/* ---------- start ---------- */
+const saved = load();
+if (saved && saved.currentQuestion < quizData.length && saved.currentQuestion > 0) showResume(saved); else showIntro();
+})();
+</script>
+</body>
+</html>
